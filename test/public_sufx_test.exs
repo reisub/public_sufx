@@ -92,7 +92,7 @@ defmodule PublicSufx.PublicSufxTest do
     end
 
     test "invalid input" do
-      for domain <- [".com", "。com", <<0xFF, ".com">>] do
+      for domain <- ["", ".", ".com", "。com", "com..", "foo.com..", "com.。", "com…", <<0xFF, ".com">>] do
         assert public_suffix(domain) == nil
         assert prevailing_rule(domain) == nil
         refute public_suffix?(domain)

@@ -42,8 +42,9 @@ iex(2)> PublicSufx.public_suffix("foo。github。io")
 "github.io"
 ```
 
-Input that can't be a domain name (a leading dot, more than 4096 bytes or
-invalid UTF-8) returns `nil`, and `public_suffix?/1` returns `false` for it.
+Input that can't be a domain name (empty, a leading dot, more than one trailing
+dot, more than 4096 bytes or invalid UTF-8) returns `nil`, and
+`public_suffix?/1` returns `false` for it.
 If you use `public_suffix?/1` to reject public suffixes, validate the
 hostname as well.
 

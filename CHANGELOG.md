@@ -6,6 +6,12 @@ Releases that update only the public suffix list won't be listed in the changelo
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Empty input and input that ends with more than one dot are invalid: `public_suffix/1` and `prevailing_rule/1` return `nil` and `public_suffix?/1` returns `false`. Before, `public_suffix?("")` returned `true` and `public_suffix("com..")` returned `""`
+
 ## [0.8.20261117] - 2026-11-19
 
 ### Security

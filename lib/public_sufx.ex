@@ -4,8 +4,9 @@ defmodule PublicSufx do
 
   Domains are canonicalized before matching: they are NFKC-normalized and
   lower-cased, the IDNA dot variants (`。`, `．` and `｡`) separate labels like
-  `.` does, and a trailing dot is ignored. Domains that start with a dot, are
-  longer than 4096 bytes or aren't valid UTF-8 are invalid input.
+  `.` does, and a trailing dot is ignored. Domains that are empty, start with a
+  dot, end with more than one dot, are longer than 4096 bytes or aren't valid
+  UTF-8 are invalid input.
   """
 
   import PublicSufx.RulesParser
@@ -163,11 +164,17 @@ defmodule PublicSufx do
       # Inputs with a leading dot should be treated as a special case.
       # see https://github.com/publicsuffix/list/issues/208
       "." <> _domain -> nil
-      # A trailing dot only marks the name as fully qualified
-      normalized when is_binary(normalized) -> normalized |> String.downcase() |> String.replace_suffix(".", "")
+      normalized when is_binary(normalized) -> normalized |> String.downcase() |> drop_trailing_dot()
       # Invalid UTF-8
       _error -> nil
     end
+  end
+
+  # A trailing dot only marks the name as fully qualified. If the last label is still empty
+  # without it, the name is invalid: the default rule "*" would make "" its public suffix.
+  defp drop_trailing_dot(domain) do
+    domain = String.replace_suffix(domain, ".", "")
+    if domain != "" and not String.ends_with?(domain, "."), do: domain
   end
 
   defp normalized_public_suffix(nil), do: nil
