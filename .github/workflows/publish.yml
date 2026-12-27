@@ -1,5 +1,9 @@
 name: Publish
 
+# Runs alongside CI on main, but waits for it and only publishes if it passed, so a
+# commit that fails CI is never published. If re-running a failed CI run makes it pass,
+# re-run this workflow too.
+# Don't start this with workflow_run, Hex doesn't accept OIDC tokens from it.
 on:
   push:
     branches:
@@ -16,9 +20,11 @@ jobs:
   check:
     name: Check release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     if: ${{ !contains(github.event.head_commit.message, '[skip publish]') && !contains(github.event.head_commit.message, '[publish skip]') }}
     permissions:
       contents: read
+      actions: read # look up the CI run
     outputs:
       version: ${{ steps.check.outputs.version }}
       tag: ${{ steps.check.outputs.tag }}
@@ -27,6 +33,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Wait for CI to pass on this commit
+        run: |
+          # The conclusion is empty until the CI run exists and has finished
+          conclusion=""
+          while [[ -z $conclusion ]]; do
+            if ((SECONDS > 1500)); then
+              echo "CI didn't finish in time for $GITHUB_SHA on main" >&2
+              exit 1
+            fi
+            sleep 10
+            conclusion=$(gh run list --workflow ci.yml --event push --branch main --commit "$GITHUB_SHA" \
+              --limit 1 --json conclusion --jq '.[0].conclusion // ""') || conclusion=""
+          done
+          echo "CI: $conclusion"
+          if [[ $conclusion != success ]]; then
+            echo "CI hasn't passed for $GITHUB_SHA on main" >&2
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
 
       - name: Check whether the version is tagged and published
         id: check
