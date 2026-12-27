@@ -73,7 +73,7 @@ The package can be installed by adding `public_sufx` to your list of dependencie
 ```elixir
 def deps do
   [
-    {:public_sufx, "~> 0.8.0"}
+    {:public_sufx, "~> 0.9.0"}
   ]
 end
 ```
