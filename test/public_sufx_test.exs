@@ -98,6 +98,22 @@ defmodule PublicSufx.PublicSufxTest do
         refute public_suffix?(domain)
       end
     end
+
+    test "invalid UTF-8 right after a pictographic character is invalid input" do
+      # Up to OTP 29.1 :unicode.characters_to_nfkc_binary/1 raises for these instead of returning an error
+      for prefix <- ["©", "®", "👨", "👨\u200D", "foo.👨"], invalid <- [<<0xFF>>, <<0xC3>>, <<0xED, 0xA0, 0x80>>] do
+        domain = prefix <> invalid <> ".com"
+        assert public_suffix(domain) == nil
+        assert prevailing_rule(domain) == nil
+        refute public_suffix?(domain)
+      end
+    end
+
+    test "pictographic characters are valid input" do
+      assert public_suffix("👨.com") == "com"
+      assert public_suffix("👨\u200D👩.github.io") == "github.io"
+      assert prevailing_rule("©.com") == "com"
+    end
   end
 
   describe "long input" do

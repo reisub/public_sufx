@@ -156,6 +156,12 @@ defmodule PublicSufx do
   defp normalize(domain) when byte_size(domain) > @max_domain_bytes, do: nil
 
   defp normalize(domain) do
+    # characters_to_nfkc_binary/1 can't be relied on to detect invalid UTF-8: up to OTP 29.1
+    # it raises instead of returning an error when the invalid bytes follow e.g. "©" or an emoji.
+    if String.valid?(domain), do: normalize_valid(domain)
+  end
+
+  defp normalize_valid(domain) do
     domain
     # IDNA (UTS #46) treats these as label separators too
     |> String.replace(["。", "．", "｡"], ".")
@@ -165,8 +171,6 @@ defmodule PublicSufx do
       # see https://github.com/publicsuffix/list/issues/208
       "." <> _domain -> nil
       normalized when is_binary(normalized) -> normalized |> String.downcase() |> drop_trailing_dot()
-      # Invalid UTF-8
-      _error -> nil
     end
   end
 
